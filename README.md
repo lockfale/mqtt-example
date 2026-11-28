@@ -35,6 +35,21 @@ Two things bite people here:
 - **Call Python explicitly.** The scripts have no shebang and are not executable, so
   `poetry run ./subscriber.py` fails with `[Errno 13] Permission denied`.
 
+## Project Layout
+
+```
+mqtt-example/
+├── publisher.py              Publisher script that sends a message to an MQTT topic.
+├── subscriber.py             Subscriber script that listens to MQTT topics and logs messages.
+├── log.ini                   Logging configuration file for both scripts. Must be in the working directory at runtime.
+├── pyproject.toml            Poetry project configuration file. Defines dependencies (paho-mqtt, etc.) and development tools (black, isort).
+├── poetry.lock               Locked dependency versions. Commit this to ensure reproducible environments.
+├── docker-compose.infrastructure.yaml  Docker Compose configuration that spins up an EMQX broker for local development.
+├── docs/                     Documentation directory.
+│   └── RUNNING_LOCALLY.md    Complete guide covering prerequisites, configuration, verification, troubleshooting and cleanup.
+└── .gitignore                Git ignore file.
+```
+
 ## Expected output
 
 The subscriber logs the topic and payload once the publisher runs:
