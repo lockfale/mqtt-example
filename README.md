@@ -1,57 +1,76 @@
 # Sample MQTT
 
-## Build
+A minimal MQTT pub/sub example: an EMQX broker in Docker, one publisher, one subscriber.
 
-### Pre-req (windows)
+**Running this locally? Read [docs/RUNNING_LOCALLY.md](docs/RUNNING_LOCALLY.md).** It covers
+prerequisites, configuration, verification, troubleshooting and cleanup in full. The quickstart
+below is the happy path only.
 
-py3.12
-poetry
+## Quickstart
+
+Requires Python 3.12+, Poetry 2.x, and Docker with Compose v2+.
+
+```bash
+# 1. Install dependencies. `poetry lock` is required first --- the committed lock file is stale.
+poetry lock
+poetry install --no-root
+
+# 2. Spin up the broker (EMQX on port 1883, dashboard on 18083).
+docker compose -f docker-compose.infrastructure.yaml up -d
+
+# 3. Run the subscriber from the repo root. It runs until you stop it.
+poetry run python subscriber.py
+
+# 4. In a second terminal, also at the repo root, publish one message.
+poetry run python publisher.py
+
+# 5. Tear the broker down when you are done.
+docker compose -f docker-compose.infrastructure.yaml down
+```
+
+Two things bite people here:
+
+- **Run the scripts from the repository root.** `log.ini` is loaded by relative path, so any
+  other working directory fails with `FileNotFoundError: log.ini doesn't exist`.
+- **Call Python explicitly.** The scripts have no shebang and are not executable, so
+  `poetry run ./subscriber.py` fails with `[Errno 13] Permission denied`.
+
+## Expected output
+
+The subscriber logs the topic and payload once the publisher runs:
+
+```text
+[2026-11-28 22:10:46,318.318] [INFO] [subscriber.py:56]: Creating client: subscriber-local
+[2026-11-28 22:10:46,318.318] [INFO] [subscriber.py:71]: Connecting to localhost:1883...
+[2026-11-28 22:10:46,321.321] [INFO] [subscriber.py:15]: Connected with result code: Success
+[2026-11-28 22:10:46,322.322] [INFO] [subscriber.py:43]: Subscribed with QoS: 1
+[2026-11-28 22:10:52,407.407] [INFO] [subscriber.py:33]: some/cool/topic
+[2026-11-28 22:10:52,407.407] [INFO] [subscriber.py:34]: b'{"hello": "world"}'
+```
+
+## Installing Poetry
+
+Linux and macOS:
+
 ```bash
 pipx install poetry
 poetry --version
 ```
 
-https://scoop.sh/
-https://pipx.pypa.io/stable/installation/
+Windows --- via [Scoop](https://scoop.sh/) and [pipx](https://pipx.pypa.io/stable/installation/):
 
-# Running
-
-Create lock file:
 ```bash
-peotry lock
+pipx install poetry
+poetry --version
 ```
 
-Install:
-```bash
-poetry install --no-root
-```
+## Configuration
 
-Spin up the broker:
-```bash
-docker compose -f docker-compose.infrastructure.yaml up -d
-```
+There is none to do, and no `.env` to create. Broker host, port and credentials are hardcoded
+in `subscriber.py` and `publisher.py`. See
+[Configuration](docs/RUNNING_LOCALLY.md#3-configuration) for the exact lines to edit.
 
-Run subscriber:
-```bash
-poetry run .\subscriber.py
-```
-
-Publish a message:
-```bash
-poetry run .\publisher.py
-```
-
-Check the output in the subscriber:
-```text
-[2025-05-18 17:58:38,591.591] [INFO] [subscriber.py:57]: Creating client: subscriber-local
-[2025-05-18 17:58:38,591.591] [INFO] [subscriber.py:75]: Connecting to localhost:1883...
-[2025-05-18 17:58:38,600.600] [INFO] [subscriber.py:15]: Connected with result code: Success
-[2025-05-18 17:58:38,602.602] [INFO] [subscriber.py:43]: Subscribed with QoS: 1
-[2025-05-18 17:58:41,802.802] [INFO] [subscriber.py:33]: some/cool/topic
-[2025-05-18 17:58:41,802.802] [INFO] [subscriber.py:34]: b'{"hello": "world"}'
-```
-
-# Maintenance
+## Maintenance
 
 ```bash
 poetry run isort .
